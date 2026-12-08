@@ -12,6 +12,9 @@ export const createApp = () => {
   const app = express()
 
   app.disable('x-powered-by')
+  // Behind a load balancer every request comes from the proxy's IP. Without this, rate limiting
+  // keys on that single IP and throttles all users together. Set to the number of proxy hops.
+  app.set('trust proxy', env.trustProxy)
   app.use(helmet())
   app.use(cors({ origin: env.corsOrigins }))
   app.use(compression())
