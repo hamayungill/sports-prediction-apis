@@ -46,14 +46,22 @@ describe('matchService', () => {
   })
 
   describe('setResult', () => {
-    it('marks the match as finished with the final score', async () => {
+    it('finishes the match and settles predictions in one transaction', async () => {
       prismaMock.match.findUnique.mockResolvedValue(buildMatch({ status: 'LIVE' }))
+      prismaMock.$transaction.mockImplementation(((fn: (tx: typeof prismaMock) => unknown) => fn(prismaMock)) as never)
+      prismaMock.match.update.mockResolvedValue(buildMatch({ status: 'FINISHED', homeScore: 2, awayScore: 1 }))
+      prismaMock.prediction.findMany.mockResolvedValue([{ id: 'p1', homeScore: 2, awayScore: 1 }] as never)
 
-      await matchService.setResult('id', { homeScore: 2, awayScore: 1 })
+      const result = await matchService.setResult('id', { homeScore: 2, awayScore: 1 })
 
       expect(prismaMock.match.update).toHaveBeenCalledWith(
         expect.objectContaining({ data: { homeScore: 2, awayScore: 1, status: 'FINISHED' } }),
       )
+      expect(prismaMock.prediction.updateMany).toHaveBeenCalledWith({
+        where: { id: { in: ['p1'] } },
+        data: { points: 5 },
+      })
+      expect(result.settledPredictions).toBe(1)
     })
 
     it('does not allow overwriting a finished result', async () => {
