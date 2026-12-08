@@ -12,6 +12,7 @@ const envSchema = Joi.object({
   JWT_SECRET: Joi.string().min(32).required().description('At least 32 chars of randomness'),
   JWT_EXPIRES_IN: Joi.string().default('1d'),
   CORS_ORIGINS: Joi.string().default('*'),
+  TRUST_PROXY: Joi.number().integer().min(0).default(0).description('Number of reverse proxies in front of the app'),
   RATE_LIMIT_WINDOW_MS: Joi.number()
     .integer()
     .positive()
@@ -46,6 +47,7 @@ export const env = {
     expiresIn: value.JWT_EXPIRES_IN as string,
   },
   corsOrigins: parseOrigins(value.CORS_ORIGINS),
+  trustProxy: value.TRUST_PROXY as number,
   rateLimit: {
     windowMs: value.RATE_LIMIT_WINDOW_MS as number,
     max: value.RATE_LIMIT_MAX as number,
