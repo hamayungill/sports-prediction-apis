@@ -38,6 +38,19 @@ describe('predictionService', () => {
     })
   })
 
+  describe('submitPrediction after kickoff', () => {
+    it('rejects a prediction once kickoff has passed, even if the status is still SCHEDULED', async () => {
+      prismaMock.match.findUnique.mockResolvedValue(
+        buildMatch({ status: 'SCHEDULED', kickoffAt: new Date(Date.now() - 60_000) }),
+      )
+
+      await expect(
+        predictionService.submitPrediction('user-1', 'match-1', { homeScore: 1, awayScore: 0 }),
+      ).rejects.toMatchObject({ statusCode: 409, message: 'Predictions are closed for this match' })
+      expect(prismaMock.prediction.upsert).not.toHaveBeenCalled()
+    })
+  })
+
   describe('settlePredictions', () => {
     it('batches updates by points awarded', async () => {
       prismaMock.prediction.findMany.mockResolvedValue([
