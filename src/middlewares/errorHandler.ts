@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client'
 import type { ErrorRequestHandler, RequestHandler } from 'express'
 import httpStatus from 'http-status'
 
@@ -12,6 +13,13 @@ export const notFound: RequestHandler = (req, _res, next) => {
 /** Maps any thrown value to an ApiError so the handler has a single shape to deal with. */
 export const toApiError = (err: unknown): ApiError => {
   if (err instanceof ApiError) return err
+
+  if (err instanceof Prisma.PrismaClientKnownRequestError) {
+    // Unique constraint (e.g. a race between two identical sign-ups)
+    if (err.code === 'P2002') return ApiError.conflict()
+    // Record required for update/delete was not found
+    if (err.code === 'P2025') return ApiError.notFound()
+  }
 
   // Malformed JSON body from express.json()
   if (err instanceof SyntaxError && 'body' in err) {

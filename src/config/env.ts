@@ -9,6 +9,8 @@ const envSchema = Joi.object({
   DATABASE_URL: Joi.string()
     .uri({ scheme: ['postgres', 'postgresql'] })
     .required(),
+  JWT_SECRET: Joi.string().min(32).required().description('At least 32 chars of randomness'),
+  JWT_EXPIRES_IN: Joi.string().default('1d'),
   CORS_ORIGINS: Joi.string().default('*'),
   RATE_LIMIT_WINDOW_MS: Joi.number()
     .integer()
@@ -39,6 +41,10 @@ export const env = {
   port: value.PORT as number,
   logLevel: value.LOG_LEVEL as string,
   databaseUrl: value.DATABASE_URL as string,
+  jwt: {
+    secret: value.JWT_SECRET as string,
+    expiresIn: value.JWT_EXPIRES_IN as string,
+  },
   corsOrigins: parseOrigins(value.CORS_ORIGINS),
   rateLimit: {
     windowMs: value.RATE_LIMIT_WINDOW_MS as number,

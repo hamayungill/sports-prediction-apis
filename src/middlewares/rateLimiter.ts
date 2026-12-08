@@ -12,3 +12,14 @@ export const apiLimiter = rateLimit({
   skip: () => env.isTest,
   handler: (_req, _res, next) => next(new ApiError(httpStatus.TOO_MANY_REQUESTS, 'Too many requests, slow down')),
 })
+
+/** Stricter limit for credential endpoints to slow down brute-force attempts. */
+export const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  skipSuccessfulRequests: true,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  skip: () => env.isTest,
+  handler: (_req, _res, next) => next(new ApiError(httpStatus.TOO_MANY_REQUESTS, 'Too many login attempts')),
+})
