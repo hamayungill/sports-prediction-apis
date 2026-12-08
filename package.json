@@ -1,6 +1,6 @@
 {
   "name": "sports-prediction-apis",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "REST API for a sports prediction game: fixtures, score predictions, automatic scoring and leaderboards.",
   "author": "Hamayun Gill",

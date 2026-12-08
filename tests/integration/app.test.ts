@@ -12,6 +12,11 @@ describe('app', () => {
     expect(res.body.status).toBe('ok')
   })
 
+  it('trusts the configured number of proxy hops so rate limits apply per client IP', () => {
+    // TRUST_PROXY=1 in tests/setupEnv.ts
+    expect(app.get('trust proxy')).toBe(1)
+  })
+
   it('returns a consistent 404 envelope for unknown routes', async () => {
     const res = await request(app).get('/api/v1/does-not-exist')
 
