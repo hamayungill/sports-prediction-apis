@@ -6,9 +6,14 @@ import { buildPageMeta, type PageQuery, toSkipTake } from '../utils/pagination'
 import { type Score, scorePrediction } from './scoringService'
 
 export const submitPrediction = async (userId: string, matchId: string, score: Score) => {
-  const match = await prisma.match.findUnique({ where: { id: matchId }, select: { status: true } })
+  const match = await prisma.match.findUnique({ where: { id: matchId }, select: { status: true, kickoffAt: true } })
   if (!match) throw ApiError.notFound('Match not found')
-  if (match.status !== 'SCHEDULED') throw ApiError.conflict('Predictions are closed for this match')
+
+  // Status is updated by an admin/feed and can lag behind real time, so kickoff time is the source of truth.
+  const hasKickedOff = match.kickoffAt.getTime() <= Date.now()
+  if (match.status !== 'SCHEDULED' || hasKickedOff) {
+    throw ApiError.conflict('Predictions are closed for this match')
+  }
 
   // Users can change their mind until predictions close, so this is an upsert.
   return prisma.prediction.upsert({
