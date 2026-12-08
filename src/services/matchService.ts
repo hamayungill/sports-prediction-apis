@@ -3,6 +3,7 @@ import type { MatchStatus, Prisma } from '@prisma/client'
 import { prisma } from '../config/prisma'
 import { ApiError } from '../utils/ApiError'
 import { buildPageMeta, type PageQuery, toSkipTake } from '../utils/pagination'
+import { settlePredictions } from './predictionService'
 
 const matchInclude = {
   homeTeam: { select: { id: true, name: true, shortName: true } },
@@ -70,9 +71,15 @@ export const setResult = async (matchId: string, result: { awayScore: number; ho
   if (match.status === 'FINISHED' || match.status === 'CANCELLED') {
     throw ApiError.conflict(`Match is already ${match.status}`)
   }
-  return prisma.match.update({
-    where: { id: matchId },
-    data: { ...result, status: 'FINISHED' },
-    include: matchInclude,
+
+  // The final score and the points it awards must be written together, or not at all.
+  return prisma.$transaction(async (tx) => {
+    const finished = await tx.match.update({
+      where: { id: matchId },
+      data: { ...result, status: 'FINISHED' },
+      include: matchInclude,
+    })
+    const { settled } = await settlePredictions(tx, matchId, result)
+    return { ...finished, settledPredictions: settled }
   })
 }
