@@ -1,7 +1,9 @@
 import { Router } from 'express'
 
+import authRoutes from './authRoutes'
+
 const router = Router()
 
-// Feature routers are mounted here, e.g. router.use('/auth', authRoutes)
+router.use('/auth', authRoutes)
 
 export default router
